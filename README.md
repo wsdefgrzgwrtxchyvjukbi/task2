@@ -1,14 +1,51 @@
 # Task 2 · Product REST API
 
-This Spring Boot application creates, reads, updates and deletes products. Each product has a generated numeric ID and a name. The API uses Java 17, Maven, Spring Boot 3.0.13, Spring Web, Spring Data JPA, Hibernate, H2, DevTools and springdoc OpenAPI 2.0.0.
+## About the Project
 
-## Run locally
+This API manages products with a generated ID and a name. The exercise follows a product from a JSON request through the service and repository to an H2 row. The tests check both the HTTP response and the resulting database changes.
 
-Use JDK 17. From the repository root, run `.\mvnw.cmd spring-boot:run` in Windows PowerShell or `./mvnw spring-boot:run` on macOS or Linux. Both exercises use port 8080, so stop the other app first.
+## Technologies Used
 
-Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) to run requests, inspect the [OpenAPI JSON](http://localhost:8080/v3/api-docs), or use the [H2 console](http://localhost:8080/console/). The database starts empty and resets when the application stops.
+| Purpose | Tools |
+| --- | --- |
+| Application | Java 17, Spring Boot 3.0.13, Spring Web, Maven, DevTools |
+| Persistence | Spring Data JPA, Hibernate, H2 |
+| Documentation | springdoc OpenAPI 2.0.0, Swagger UI |
+| Testing | Postman collection, Newman, Chrome, H2 console |
 
-## Endpoints
+## How to Run
+
+Install JDK 17 and open the repository root in a terminal. The Maven wrapper downloads dependencies on the first run.
+
+| Platform | Command |
+| --- | --- |
+| Windows PowerShell | `.\mvnw.cmd spring-boot:run` |
+| macOS or Linux | `./mvnw spring-boot:run` |
+
+Both exercises use port 8080. Press Ctrl+C to stop one before starting the other.
+
+## Swagger UI
+
+Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) to explore the five operations or view the [OpenAPI document](http://localhost:8080/v3/api-docs). Start with POST and submit `{"name":"one"}`. Use the returned ID for the individual GET, PUT and DELETE operations.
+
+## Database Configuration
+
+Open the [H2 console](http://localhost:8080/console/) while the app is running.
+
+| Setting | Value |
+| --- | --- |
+| Driver | `org.h2.Driver` |
+| JDBC URL | `jdbc:h2:mem:testdb` |
+| User | `sa` |
+| Password | Leave blank |
+
+The database lives in memory. Restarting the application clears the rows and resets the ID sequence. Hibernate logs SQL statements at DEBUG level.
+
+```sql
+SELECT * FROM PRODUCTS ORDER BY ID;
+```
+
+## REST API Endpoints
 
 | Method | Path | Successful result |
 | --- | --- | --- |
@@ -18,15 +55,70 @@ Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) to run requests, 
 | PUT | `/api/v1/products/{id}` | 200 with the updated product |
 | DELETE | `/api/v1/products/{id}` | 204 with an empty body |
 
-![All five operations in Swagger UI](screenshots/overview.png)
+## Project Structure
 
-## Postman results
+```text
+src/main/
+├── java/pl/edu/vistula/firstrestapispring/
+│   ├── FirstRestApiSpringApplication.java
+│   ├── product/
+│   │   ├── api/          ProductController, request and response DTOs
+│   │   ├── domain/       Product entity
+│   │   ├── repository/   ProductRepository
+│   │   ├── service/      ProductService
+│   │   └── support/      Mapper and exception handling
+│   └── shared/api/response/ErrorMessageResponse.java
+└── resources/application.properties
+```
+
+## Architecture
+
+`ProductController → ProductService → ProductRepository → H2`
+
+The controller handles HTTP, the service coordinates the operation, and the repository persists the entity. The mapper keeps the JSON request and response types separate from the database entity.
+
+### Creating a product
+
+The controller marks its `ProductRequest` parameter with `@RequestBody` so Spring deserializes the incoming JSON into that object. The controller calls `ProductService.create`, and the mapper converts the request into a `Product`. The repository saves it and generates an ID. The mapper copies the ID and name into a `ProductResponse`, which the controller wraps in a `ResponseEntity` with status `201 Created`. Spring serializes the response body to JSON.
+
+### Finding a product
+
+1. The controller’s `@RequestMapping("/api/v1/products")` and `@GetMapping("/{id}")` select the handler for `GET /api/v1/products/1`. The `@Operation` annotation describes this handler in Swagger UI.
+2. Spring uses `@PathVariable` to bind `1` to the `Long id` parameter. The controller passes it to `ProductService.find`.
+3. The service calls `findById`. If the returned `Optional` contains a product, `ProductMapper` copies the ID and name into a `ProductResponse`. The controller returns `200 OK`.
+4. If the result is empty, `orElseThrow` uses `ProductExceptionSupplier` to create a `ProductNotFoundException`. The `@ControllerAdvice` handler returns an `ErrorMessageResponse` with status `404 Not Found`.
+
+### Listing all products
+
+`ProductRepository.findAll()` returns a list of entities. The service streams that list, maps each entity through `ProductMapper.toProductResponse` and collects the responses into a list. When there are no products, the same steps produce an empty array with status 200. A missing individual ID instead returns 404.
+
+### Why can ProductRepository be empty?
+
+`ProductRepository` extends `JpaRepository<Product, Long>`, so it inherits the declarations of `save`, `findById`, `findAll` and `deleteById`. Java can therefore check those method calls at compile time. At startup, Spring Data JPA creates a repository proxy and injects it into the service. The proxy delegates these calls to `SimpleJpaRepository`, which uses the JPA entity manager. Hibernate translates the operations into SQL for H2.
+
+### Updating and deleting
+
+The [service](src/main/java/pl/edu/vistula/firstrestapispring/product/service/ProductService.java) checks that the requested ID exists before either operation. The mapper changes the existing entity’s name and the repository saves the updated product. For DELETE, the service calls `deleteById` with the existing product’s ID. The controller returns `204 No Content` with an empty body. A second DELETE for that ID returns 404.
+
+In the earlier in-memory implementation, a counter assigned IDs and a map stored products by ID. The final implementation delegates those responsibilities to JPA and H2. The entity maps to `PRODUCTS` with a `BIGINT` primary key and a `VARCHAR(255)` name.
+
+## API Testing
 
 Import the [Postman collection](Products.postman_collection.json) and run it once in order against a fresh application. The collection checks status codes and response bodies. The run below used Newman, the Postman command-line runner. All 28 assertions passed across 14 requests.
 
+For a repeatable run, start the collection before adding any products manually. The tests verify the updated name with a second GET and check that GET, PUT and DELETE all return 404 for the deleted ID.
+
+## Application Screenshots
+
+### Swagger overview
+
+![All five operations in Swagger UI](screenshots/overview.png)
+
+### Postman collection results
+
 ![Newman run showing the request and response for every step](screenshots/newman.png)
 
-## First product test · slides 24 and 34
+### First product test · slides 24 and 34
 
 On a fresh database, `GET /api/v1/products` returned `200 OK` and `[]`. Sending `POST /api/v1/products` with `{"name":"first product"}` returned `201 Created` and `{"id":1,"name":"first product"}`.
 
@@ -36,7 +128,7 @@ Opening [product 1](http://localhost:8080/api/v1/products/1) directly in the bro
 
 ![Swagger GET for product 1 with the first product response](screenshots/swagger-id1.png)
 
-## Swagger requests and database changes
+### Swagger requests and database changes
 
 This five-product run started with an empty database. In Swagger UI, expand an operation, select **Try it out**, enter the parameters and choose **Execute**. The screenshots show actual server responses. Swagger also displays generated examples below them.
 
@@ -100,29 +192,14 @@ GET for deleted ID 4 returned `404` and `{"message":"Product with 4 not found"}`
 
 ![Request a missing product](screenshots/missing.png)
 
+## Learning Outcomes
 
-## Creating a product
+- Map JSON requests to Java objects and return the appropriate HTTP status for each operation.
+- Replace a map-based repository with Spring Data JPA while keeping the API endpoints unchanged.
+- Handle missing products consistently and verify database changes independently of the HTTP response.
 
-The controller marks its `ProductRequest` parameter with `@RequestBody` so Spring deserializes the incoming JSON into that object. The controller calls `ProductService.create`, and the mapper converts the request into a `Product`. The repository saves it and generates an ID. The mapper copies the ID and name into a `ProductResponse`, which the controller wraps in a `ResponseEntity` with status `201 Created`. Spring serializes the response body to JSON.
+## Author
 
-## Finding a product
+**Danyil Danyliuk** · EN75634
 
-1. The controller’s `@RequestMapping("/api/v1/products")` and `@GetMapping("/{id}")` select the handler for `GET /api/v1/products/1`. The `@Operation` annotation describes this handler in Swagger UI.
-2. Spring uses `@PathVariable` to bind `1` to the `Long id` parameter. The controller passes it to `ProductService.find`.
-3. The service calls `findById`. If the returned `Optional` contains a product, `ProductMapper` copies the ID and name into a `ProductResponse`. The controller returns `200 OK`.
-4. If the result is empty, `orElseThrow` uses `ProductExceptionSupplier` to create a `ProductNotFoundException`. The `@ControllerAdvice` handler returns an `ErrorMessageResponse` with status `404 Not Found`.
-
-## Listing all products
-
-`ProductRepository.findAll()` returns a list of entities. The service streams that list, maps each entity through `ProductMapper.toProductResponse` and collects the responses into a list. When there are no products, the same steps produce an empty array with status 200. A missing individual ID instead returns 404.
-
-## Why can ProductRepository be empty?
-
-`ProductRepository` extends `JpaRepository<Product, Long>`, so it inherits the declarations of `save`, `findById`, `findAll` and `deleteById`. Java can therefore check those method calls at compile time. At startup, Spring Data JPA creates a repository proxy and injects it into the service. The proxy delegates these calls to `SimpleJpaRepository`, which uses the JPA entity manager. Hibernate translates the operations into SQL for H2.
-
-
-## Updating and deleting
-
-The [service](src/main/java/pl/edu/vistula/firstrestapispring/product/service/ProductService.java) checks that the requested ID exists before either operation. The mapper changes the existing entity’s name and the repository saves the updated product. For DELETE, the service calls `deleteById` with the existing product’s ID. The controller returns `204 No Content` with an empty body. A second DELETE for that ID returns 404.
-
-In the earlier in-memory implementation, a counter assigned IDs and a map stored products by ID. The final implementation delegates those responsibilities to JPA and H2. The entity maps to `PRODUCTS` with a `BIGINT` primary key and a `VARCHAR(255)` name.
+Vistula University · Exercise 16 — First Two Spring Framework Apps
