@@ -1,0 +1,344 @@
+{
+  "info": {
+    "name": "Exercise 16 • Products",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "POST one (201)",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/v1/products",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"one\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":1,\"name\":\"one\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST two (201)",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/v1/products",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"two\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":2,\"name\":\"two\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST three (201)",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/v1/products",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"three\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":3,\"name\":\"three\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST four (201)",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/v1/products",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"four\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":4,\"name\":\"four\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST five (201)",
+      "request": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/v1/products",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"five\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\",()=>pm.response.to.have.status(201));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":5,\"name\":\"five\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET 1 (200)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8080/api/v1/products/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":1,\"name\":\"one\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET 2 (200)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8080/api/v1/products/2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":2,\"name\":\"two\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT twoAfterUpdate (200)",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:8080/api/v1/products/2",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\":2,\"name\":\"twoAfterUpdate\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":2,\"name\":\"twoAfterUpdate\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET 2 (200)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8080/api/v1/products/2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql({\"id\":2,\"name\":\"twoAfterUpdate\"}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE 4 (204)",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:8080/api/v1/products/4"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\",()=>pm.response.to.have.status(204));",
+              "pm.test(\"No content\",()=>pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET 4 (404)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8080/api/v1/products/4"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+              "pm.test(\"Error identifies missing product\",()=>pm.expect(pm.response.json().message).to.include(\"4\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT four (404)",
+      "request": {
+        "method": "PUT",
+        "url": "http://localhost:8080/api/v1/products/4",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\":4,\"name\":\"four\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+              "pm.test(\"Error identifies missing product\",()=>pm.expect(pm.response.json().message).to.include(\"4\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "DELETE 4 (404)",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:8080/api/v1/products/4"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\",()=>pm.response.to.have.status(404));",
+              "pm.test(\"Error identifies missing product\",()=>pm.expect(pm.response.json().message).to.include(\"4\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET all (200)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8080/api/v1/products"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\",()=>pm.response.to.have.status(200));",
+              "pm.test(\"Product data\",()=>pm.expect(pm.response.json()).to.eql([{\"id\":1,\"name\":\"one\"},{\"id\":2,\"name\":\"twoAfterUpdate\"},{\"id\":3,\"name\":\"three\"},{\"id\":5,\"name\":\"five\"}]));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
