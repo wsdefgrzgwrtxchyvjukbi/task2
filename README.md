@@ -26,9 +26,19 @@ Import the [Postman collection](Products.postman_collection.json) and run it onc
 
 ![Newman run showing the request and response for every step](screenshots/newman.png)
 
+## First product test · slides 24 and 34
+
+On a fresh database, `GET /api/v1/products` returned `200 OK` and `[]`. Sending `POST /api/v1/products` with `{"name":"first product"}` returned `201 Created` and `{"id":1,"name":"first product"}`.
+
+Opening [product 1](http://localhost:8080/api/v1/products/1) directly in the browser and executing the same GET in Swagger UI both returned `200 OK` with that ID and name. The Postman collection above also checks ID 1 in a separate run, where the first product is named `one`.
+
+![Product 1 returned directly in Chrome](screenshots/browser-id1.png)
+
+![Swagger GET for product 1 with the first product response](screenshots/swagger-id1.png)
+
 ## Swagger requests and database changes
 
-This second run started with an empty database. In Swagger UI, expand an operation, select **Try it out**, enter the parameters and choose **Execute**. The screenshots show actual server responses. Swagger also displays generated examples below them.
+This five-product run started with an empty database. In Swagger UI, expand an operation, select **Try it out**, enter the parameters and choose **Execute**. The screenshots show actual server responses. Swagger also displays generated examples below them.
 
 ### Connect to H2
 
@@ -93,11 +103,18 @@ GET for deleted ID 4 returned `404` and `{"message":"Product with 4 not found"}`
 
 ## Creating a product
 
-Spring reads the JSON request body into a `ProductRequest`. The controller calls `ProductService.create`, and the mapper converts the request into a `Product`. The repository saves it and generates an ID. The mapper copies the ID and name into a `ProductResponse`, which the controller returns as JSON with status `201 Created`.
+The controller marks its `ProductRequest` parameter with `@RequestBody` so Spring deserializes the incoming JSON into that object. The controller calls `ProductService.create`, and the mapper converts the request into a `Product`. The repository saves it and generates an ID. The mapper copies the ID and name into a `ProductResponse`, which the controller wraps in a `ResponseEntity` with status `201 Created`. Spring serializes the response body to JSON.
 
 ## Finding a product
 
-For `GET /api/v1/products/1`, Spring binds the path variable to the ID 1. The controller calls `ProductService.find`, which looks up the product with `findById`. If the product exists, the mapper builds the response and the controller returns `200 OK`. Otherwise, the service throws `ProductNotFoundException`, and the exception handler returns `404 Not Found` with a JSON error message.
+1. The controller’s `@RequestMapping("/api/v1/products")` and `@GetMapping("/{id}")` select the handler for `GET /api/v1/products/1`. The `@Operation` annotation describes this handler in Swagger UI.
+2. Spring uses `@PathVariable` to bind `1` to the `Long id` parameter. The controller passes it to `ProductService.find`.
+3. The service calls `findById`. If the returned `Optional` contains a product, `ProductMapper` copies the ID and name into a `ProductResponse`. The controller returns `200 OK`.
+4. If the result is empty, `orElseThrow` uses `ProductExceptionSupplier` to create a `ProductNotFoundException`. The `@ControllerAdvice` handler returns an `ErrorMessageResponse` with status `404 Not Found`.
+
+## Listing all products
+
+`ProductRepository.findAll()` returns a list of entities. The service streams that list, maps each entity through `ProductMapper.toProductResponse` and collects the responses into a list. When there are no products, the same steps produce an empty array with status 200. A missing individual ID instead returns 404.
 
 ## Why can ProductRepository be empty?
 
@@ -106,6 +123,6 @@ For `GET /api/v1/products/1`, Spring binds the path variable to the ID 1. The co
 
 ## Updating and deleting
 
-The [service](src/main/java/pl/edu/vistula/firstrestapispring/product/service/ProductService.java) checks that the requested ID exists before either operation. The mapper changes the existing entity’s name and the repository saves the updated product. Deletion calls `deleteById`. The controller returns an empty response on success.
+The [service](src/main/java/pl/edu/vistula/firstrestapispring/product/service/ProductService.java) checks that the requested ID exists before either operation. The mapper changes the existing entity’s name and the repository saves the updated product. For DELETE, the service calls `deleteById` with the existing product’s ID. The controller returns `204 No Content` with an empty body. A second DELETE for that ID returns 404.
 
 In the earlier in-memory implementation, a counter assigned IDs and a map stored products by ID. The final implementation delegates those responsibilities to JPA and H2. The entity maps to `PRODUCTS` with a `BIGINT` primary key and a `VARCHAR(255)` name.
